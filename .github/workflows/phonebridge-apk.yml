@@ -28,16 +28,47 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947
       - run: pnpm install --frozen-lockfile
+      - name: Check repository lint
+        run: pnpm lint
+      - name: Check repository architecture
+        run: pnpm checks
+      - name: Check mobile types
+        run: pnpm --filter @rakazo/mobile check
+      - name: Run mobile tests
+        run: pnpm --filter @rakazo/mobile test
       - name: Run PhoneBridge diagnostic regression tests
         run: pnpm exec vitest run apps/mobile/lib/devices/phonebridge-diagnostics.test.ts
       - run: pnpm --filter @rakazo/mobile exec expo prebuild --platform android --no-install
       - name: Build installable test APK
         working-directory: apps/mobile/android
         run: ./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+      - name: Sign APK with dedicated private key
+        env:
+          PHONEBRIDGE_KEYSTORE_BASE64: ${{ secrets.PHONEBRIDGE_KEYSTORE_BASE64 }}
+          PHONEBRIDGE_KEYSTORE_PASSWORD: ${{ secrets.PHONEBRIDGE_KEYSTORE_PASSWORD }}
+          PHONEBRIDGE_KEY_ALIAS: ${{ secrets.PHONEBRIDGE_KEY_ALIAS }}
+          PHONEBRIDGE_KEY_PASSWORD: ${{ secrets.PHONEBRIDGE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${PHONEBRIDGE_KEYSTORE_BASE64:?Private signing keystore is required}"
+          : "${PHONEBRIDGE_KEYSTORE_PASSWORD:?Keystore password is required}"
+          : "${PHONEBRIDGE_KEY_ALIAS:?Key alias is required}"
+          : "${PHONEBRIDGE_KEY_PASSWORD:?Key password is required}"
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s' "$PHONEBRIDGE_KEYSTORE_BASE64" | base64 --decode > "$tmp/phonebridge.jks"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$signer"
+          mkdir -p signed-apk
+          "$signer" sign --ks "$tmp/phonebridge.jks" --ks-key-alias "$PHONEBRIDGE_KEY_ALIAS" \
+            --ks-pass env:PHONEBRIDGE_KEYSTORE_PASSWORD --key-pass env:PHONEBRIDGE_KEY_PASSWORD \
+            --out signed-apk/rakazo-phonebridge.apk apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          "$signer" verify --verbose --print-certs signed-apk/rakazo-phonebridge.apk
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: rakazo-phonebridge-arm64
-          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          path: signed-apk/rakazo-phonebridge.apk
           if-no-files-found: error
           retention-days: 14
