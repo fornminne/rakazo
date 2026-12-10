@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { PhoneBluetoothStatus, PhoneDiagnostics } from "./phonebridge-diagnostics";
+import {
+  normalizePhoneBluetoothStatus,
+  normalizePhoneDiagnostics,
+  PhoneBluetoothStatus,
+  PhoneDiagnostics,
+} from "./phonebridge-diagnostics";
 
 const snapshot = {
   model: "SM-N981U1",
@@ -41,5 +46,47 @@ describe("PhoneBridge local diagnostic validation", () => {
         address: "unexpected",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("PhoneBridge result normalization", () => {
+  it("normalizes valid snapshots and nullable fields", () => {
+    const raw = { ...snapshot, batteryPercent: null, appVersion: null };
+    expect(normalizePhoneDiagnostics(raw)).toEqual({ status: "ok", ...raw });
+  });
+
+  it("fails closed for unavailable or malformed diagnostic responses", () => {
+    for (const raw of [
+      null,
+      { status: "unavailable" },
+      { ...snapshot, serial: "unexpected" },
+      { ...snapshot, batteryPercent: 101 },
+    ]) {
+      expect(normalizePhoneDiagnostics(raw)).toEqual({ status: "unavailable" });
+    }
+  });
+
+  it("preserves valid Bluetooth denial and availability states", () => {
+    for (const raw of [
+      { status: "permission_required" },
+      { status: "unavailable" },
+      { status: "unavailable", bluetoothSupported: false, bleSupported: false },
+      { status: "ok", bluetoothSupported: true, bleSupported: true, bluetoothEnabled: false },
+    ]) {
+      expect(normalizePhoneBluetoothStatus(raw)).toEqual(raw);
+    }
+  });
+
+  it("rejects malformed Bluetooth responses without exporting extra fields", () => {
+    expect(normalizePhoneBluetoothStatus(null)).toEqual({ status: "unavailable" });
+    expect(
+      normalizePhoneBluetoothStatus({
+        status: "ok",
+        bluetoothSupported: true,
+        bleSupported: true,
+        bluetoothEnabled: true,
+        address: "unexpected",
+      }),
+    ).toEqual({ status: "unavailable" });
   });
 });
