@@ -13,7 +13,19 @@ export const PhoneDiagnostics = z.strictObject({
 });
 
 export const PhoneBluetoothStatus = z.discriminatedUnion("status", [
-  z.strictObject({ status: z.literal("ok"), bluetoothSupported: z.boolean(), bleSupported: z.boolean(), bluetoothEnabled: z.boolean() }),
+  z.strictObject({
+    status: z.literal("ok"),
+    bluetoothSupported: z.boolean(),
+    bleSupported: z.boolean(),
+    bluetoothEnabled: z.boolean(),
+  }),
   z.strictObject({ status: z.literal("permission_required") }),
-  z.strictObject({ status: z.literal("unavailable"), bluetoothSupported: z.boolean().optional(), bleSupported: z.boolean().optional() }),
+  z.strictObject({
+    status: z.literal("unavailable"),
+    bluetoothSupported: z.boolean().optional(),
+    bleSupported: z.boolean().optional(),
+  }),
 ]);
+
+export type PhoneDiagnosticsData = z.infer<typeof PhoneDiagnostics>;
+export type PhoneBluetoothStatusData = z.infer<typeof PhoneBluetoothStatus>;
