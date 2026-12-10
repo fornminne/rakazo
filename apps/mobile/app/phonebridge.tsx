@@ -5,9 +5,12 @@ import { Button, Linking, Platform, ScrollView, Share, Text } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 import type {
   PhoneBluetoothStatusData,
-  PhoneDiagnosticsData,
+  PhoneDiagnosticResultData,
 } from "../lib/devices/phonebridge-diagnostics";
-import { PhoneBluetoothStatus, PhoneDiagnostics } from "../lib/devices/phonebridge-diagnostics";
+import {
+  normalizePhoneBluetoothStatus,
+  normalizePhoneDiagnostics,
+} from "../lib/devices/phonebridge-diagnostics";
 import { requestBluetoothPermission } from "../lib/devices/phonebridge-permissions";
 import { useSideInsets } from "../lib/layout/side-insets";
 import { useMobileTokens, useThemedStyles } from "../lib/native/native";
@@ -26,7 +29,7 @@ export default function PhoneBridgeScreen() {
   const styles = useThemedStyles(createSettingsPageStyles);
   const tokens = useMobileTokens();
   const label = { color: tokens.foreground };
-  const [snapshot, setSnapshot] = useState<PhoneDiagnosticsData | null>(null);
+  const [snapshot, setSnapshot] = useState<PhoneDiagnosticResultData | null>(null);
   const [bluetoothStatus, setBluetoothStatus] = useState<PhoneBluetoothStatusData | null>(null);
   const [report, setReport] = useState<{ name: string; size?: number; mimeType?: string } | null>(
     null,
@@ -44,13 +47,13 @@ export default function PhoneBridgeScreen() {
       return;
     }
     try {
-      const parsed = PhoneDiagnostics.safeParse(await bridge.getDiagnostics());
-      if (!parsed.success) {
+      const result = normalizePhoneDiagnostics(await bridge.getDiagnostics());
+      setSnapshot(result);
+      if (result.status !== "ok") {
         setError("Invalid or unavailable diagnostic response.");
         record("Diagnostic validation failed");
         return;
       }
-      setSnapshot(parsed.data);
       record("Diagnostic snapshot collected");
     } catch {
       setError("Diagnostics unavailable.");
@@ -81,14 +84,9 @@ export default function PhoneBridgeScreen() {
       }
     }
     try {
-      const parsed = PhoneBluetoothStatus.safeParse(await bridge.getBluetoothStatus());
-      if (!parsed.success) {
-        setError("Invalid Bluetooth response.");
-        record("Bluetooth validation failed");
-        return;
-      }
-      setBluetoothStatus(parsed.data);
-      record("Bluetooth status checked: " + parsed.data.status);
+      const result = normalizePhoneBluetoothStatus(await bridge.getBluetoothStatus());
+      setBluetoothStatus(result);
+      record("Bluetooth status checked: " + result.status);
     } catch {
       setError("Bluetooth status unavailable.");
       record("Bluetooth status read failed");
