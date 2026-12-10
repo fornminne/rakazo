@@ -28,6 +28,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947
       - run: pnpm install --frozen-lockfile
+      - name: Run PhoneBridge diagnostic regression tests
+        run: pnpm exec vitest run apps/mobile/lib/devices/phonebridge-diagnostics.test.ts
       - run: pnpm --filter @rakazo/mobile exec expo prebuild --platform android --no-install
       - name: Build installable test APK
         working-directory: apps/mobile/android
