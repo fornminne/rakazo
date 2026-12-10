@@ -3,6 +3,7 @@ import type { DevicePhone } from "@rakazo/contracts";
 import { APP_USAGE_TODAY, USER_DEVICE_PAIR_PATH } from "@rakazo/contracts";
 import { newClientId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
+import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import * as z from "zod";
@@ -121,7 +122,10 @@ function newPairingKey() {
 
 function phoneName() {
   const model = (Platform.constants as { Model?: unknown }).Model;
-  return (typeof model === "string" && model.trim() ? model.trim() : "Phone").slice(0, 128);
+  const name = typeof model === "string" && model.trim() ? model.trim() : "Phone";
+  return Constants.expoConfig?.android?.package === "com.rakazo.phonebridge"
+    ? `${name.slice(0, 114)} (PhoneBridge)`
+    : name.slice(0, 128);
 }
 
 async function pairThisPhone(retried = false): Promise<PhoneCredential> {
