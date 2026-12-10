@@ -1,6 +1,6 @@
-import { useRouter } from "expo-router";
 import { useLingui } from "@lingui/react/macro";
 import { APP_USAGE_TODAY } from "@rakazo/contracts";
+import { useRouter } from "expo-router";
 import { Alert, Platform, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -55,7 +55,11 @@ export default function ThisPhone() {
       >
         {Platform.OS === "android" ? (
           <SettingsGroup>
-            <SettingsRow title="PhoneBridge diagnostics" chevron="right" onPress={() => router.push("/phonebridge")} />
+            <SettingsRow
+              title={t`PhoneBridge diagnostics`}
+              chevron="right"
+              onPress={() => router.push("/phonebridge")}
+            />
           </SettingsGroup>
         ) : null}
         {phone ? (
