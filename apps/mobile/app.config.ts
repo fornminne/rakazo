@@ -148,6 +148,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
     };
   }
+  if (process.env.RAKAZO_PHONEBRIDGE_BUILD === "1") {
+    result = detachUpstreamExpoProject({
+      ...result,
+      name: "Rakazo PhoneBridge",
+      android: { ...result.android, package: "com.rakazo.phonebridge" },
+      updates: { ...result.updates, enabled: false },
+    });
+  }
   return result;
 };
 
