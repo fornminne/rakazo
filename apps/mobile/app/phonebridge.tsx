@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as DocumentPicker from "expo-document-picker";
 import { Button, ScrollView, Text, Platform, Share, PermissionsAndroid } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
+import { PhoneDiagnostics, PhoneBluetoothStatus } from "../lib/devices/phonebridge-diagnostics";
 
 type Snapshot = Record<string, string | number | boolean | null>;
 const bridge = Platform.OS === "android"
@@ -19,7 +20,11 @@ export default function PhoneBridgeScreen() {
     setError("");
     setSnapshot(null);
     if (!bridge) { setError("PhoneBridge requires a custom Android build."); return; }
-    try { setSnapshot(await bridge.getDiagnostics()); record("Diagnostic snapshot collected"); }
+    try {
+      const parsed = PhoneDiagnostics.safeParse(await bridge.getDiagnostics());
+      if (!parsed.success) { setError("Invalid diagnostic response."); record("Diagnostic validation failed"); return; }
+      setSnapshot(parsed.data); record("Diagnostic snapshot collected");
+    }
     catch { setError("Diagnostics unavailable."); record("Diagnostic collection failed"); }
   };
   const bluetooth = async () => {
@@ -31,8 +36,10 @@ export default function PhoneBridgeScreen() {
         const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT);
         record(result === PermissionsAndroid.RESULTS.GRANTED ? "Bluetooth permission granted" : "Bluetooth permission not granted");
       }
-      setBluetoothStatus(await bridge.getBluetoothStatus());
-      record("Bluetooth status checked");
+      const parsed = PhoneBluetoothStatus.safeParse(await bridge.getBluetoothStatus());
+      if (!parsed.success) { setError("Invalid Bluetooth response."); record("Bluetooth validation failed"); return; }
+      setBluetoothStatus(parsed.data);
+      record("Bluetooth status checked: " + parsed.data.status);
     } catch { setError("Bluetooth permission request failed."); record("Permission request failed"); }
   };
   const chooseReport = async () => {
