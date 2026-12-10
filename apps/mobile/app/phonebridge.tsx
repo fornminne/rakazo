@@ -1,13 +1,14 @@
 import * as DocumentPicker from "expo-document-picker";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { useState } from "react";
-import { Button, Linking, PermissionsAndroid, Platform, ScrollView, Share, Text } from "react-native";
+import { Button, Linking, Platform, ScrollView, Share, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type {
   PhoneBluetoothStatusData,
   PhoneDiagnosticsData,
 } from "../lib/devices/phonebridge-diagnostics";
 import { PhoneBluetoothStatus, PhoneDiagnostics } from "../lib/devices/phonebridge-diagnostics";
+import { requestBluetoothPermission } from "../lib/devices/phonebridge-permissions";
 import { useSideInsets } from "../lib/layout/side-insets";
 import { useMobileTokens, useThemedStyles } from "../lib/native/native";
 import { createSettingsPageStyles } from "../lib/settings/settings-page-styles";
@@ -66,10 +67,8 @@ export default function PhoneBridgeScreen() {
     }
     if (Number(Platform.Version) >= 31) {
       try {
-        const result = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-        );
-        if (result !== PermissionsAndroid.RESULTS.GRANTED) {
+        const granted = await requestBluetoothPermission();
+        if (!granted) {
           setBluetoothStatus({ status: "permission_required" });
           record("Bluetooth permission not granted");
           return;
@@ -128,9 +127,15 @@ export default function PhoneBridgeScreen() {
         <Button title="Refresh diagnostics" onPress={() => void refresh()} />
         <Button title="Allow Bluetooth status access" onPress={() => void bluetooth()} />
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {snapshot ? <Text selectable style={label}>{JSON.stringify(snapshot, null, 2)}</Text> : null}
+        {snapshot ? (
+          <Text selectable style={label}>
+            {JSON.stringify(snapshot, null, 2)}
+          </Text>
+        ) : null}
         {bluetoothStatus ? (
-          <Text selectable style={label}>{JSON.stringify(bluetoothStatus, null, 2)}</Text>
+          <Text selectable style={label}>
+            {JSON.stringify(bluetoothStatus, null, 2)}
+          </Text>
         ) : null}
         {bluetoothStatus?.status === "permission_required" ? (
           <Button
@@ -140,7 +145,9 @@ export default function PhoneBridgeScreen() {
             }}
           />
         ) : null}
-        <Text accessibilityRole="header" style={label}>Developer reports</Text>
+        <Text accessibilityRole="header" style={label}>
+          Developer reports
+        </Text>
         <Text style={label}>
           Select an exported report to inspect file metadata. Contents are not read or uploaded.
           Review and redact reports before attaching them to chat.
@@ -148,12 +155,18 @@ export default function PhoneBridgeScreen() {
         <Button title="Select developer report" onPress={() => void chooseReport()} />
         {report ? (
           <>
-            <Text selectable style={label}>{JSON.stringify(report, null, 2)}</Text>
+            <Text selectable style={label}>
+              {JSON.stringify(report, null, 2)}
+            </Text>
             <Button title="Clear selected report" onPress={() => setReport(null)} />
           </>
         ) : null}
-        <Text accessibilityRole="header" style={label}>PhoneBridge session events</Text>
-        <Text selectable style={label}>{events.join("\n") || "No events recorded."}</Text>
+        <Text accessibilityRole="header" style={label}>
+          PhoneBridge session events
+        </Text>
+        <Text selectable style={label}>
+          {events.join("\n") || "No events recorded."}
+        </Text>
         <Button title="Clear session events" onPress={() => setEvents([])} />
         <Button
           title="Share displayed diagnostics and events"

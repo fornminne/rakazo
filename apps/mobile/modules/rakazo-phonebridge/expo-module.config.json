@@ -1,10 +1,6 @@
 {
-  "platforms": [
-    "android"
-  ],
+  "platforms": ["android"],
   "android": {
-    "modules": [
-      "com.rakazo.phonebridge.PhoneBridgeModule"
-    ]
+    "modules": ["com.rakazo.phonebridge.PhoneBridgeModule"]
   }
 }

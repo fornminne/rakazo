@@ -1,7 +1,7 @@
 name: PhoneBridge APK
 on:
   push:
-    branches: ['feature/phonebridge']
+    branches: ["feature/phonebridge"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      CI: '1'
-      RAKAZO_PHONEBRIDGE_BUILD: '1'
+      CI: "1"
+      RAKAZO_PHONEBRIDGE_BUILD: "1"
       EXPO_PUBLIC_API_URL: https://app.rakazo.com
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
