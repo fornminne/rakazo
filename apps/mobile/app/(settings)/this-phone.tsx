@@ -1,6 +1,7 @@
+import { useRouter } from "expo-router";
 import { useLingui } from "@lingui/react/macro";
 import { APP_USAGE_TODAY } from "@rakazo/contracts";
-import { Alert, ScrollView } from "react-native";
+import { Alert, Platform, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   SettingsGroup,
@@ -19,6 +20,7 @@ import { ACCOUNT_SETTINGS } from "../../lib/query/settings-target";
 import { createSettingsPageStyles } from "../../lib/settings/settings-page-styles";
 
 export default function ThisPhone() {
+  const router = useRouter();
   const sideInsets = useSideInsets();
   const { t } = useLingui();
   const styles = useThemedStyles(createSettingsPageStyles);
@@ -51,6 +53,11 @@ export default function ThisPhone() {
         contentContainerStyle={[styles.content, stacked && styles.compactContent]}
         contentInsetAdjustmentBehavior="automatic"
       >
+        {Platform.OS === "android" ? (
+          <SettingsGroup>
+            <SettingsRow title="PhoneBridge diagnostics" chevron="right" onPress={() => router.push("/phonebridge")} />
+          </SettingsGroup>
+        ) : null}
         {phone ? (
           <SettingsGroup>
             <SettingsSwitch
