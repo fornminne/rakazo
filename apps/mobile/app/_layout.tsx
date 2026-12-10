@@ -694,6 +694,7 @@ function LayoutContent() {
                       />
                       <Stack.Screen name="board" options={glassHeaderOptions(t`Board`)} />
                       <Stack.Screen name="collections/index" options={glassHeaderOptions(t`CRM`)} />
+                      <Stack.Screen name="phonebridge" options={{ title: "PhoneBridge" }} />
                       <Stack.Screen name="computer" options={{ title: t`Computer` }} />
                       <Stack.Screen
                         name="image"
