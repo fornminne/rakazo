@@ -14,9 +14,15 @@ class PhoneBridgeModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("RakazoPhoneBridge")
     AsyncFunction("getDiagnostics") {
-      val context = requireNotNull(appContext.reactContext)
+      val context = appContext.reactContext ?: return@AsyncFunction mapOf("status" to "unavailable")
       val battery = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
       val level = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+      val packageInfo = if (Build.VERSION.SDK_INT >= 33) {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+      } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
+      }
       mapOf(
         "model" to Build.MODEL,
         "manufacturer" to Build.MANUFACTURER,
@@ -26,11 +32,11 @@ class PhoneBridgeModule : Module() {
         "bleSupported" to context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE),
         "sdk" to Build.VERSION.SDK_INT,
         "uptimeSeconds" to SystemClock.elapsedRealtime() / 1000,
-        "appVersion" to context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        "appVersion" to packageInfo.versionName
       )
     }
     AsyncFunction("getBluetoothStatus") {
-      val context = requireNotNull(appContext.reactContext)
+      val context = appContext.reactContext ?: return@AsyncFunction mapOf("status" to "unavailable")
       val supported = context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)
       val ble = context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
       if (!supported) {
