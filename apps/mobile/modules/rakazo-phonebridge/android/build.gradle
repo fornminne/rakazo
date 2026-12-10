@@ -4,4 +4,4 @@ plugins {
 }
 group = 'com.rakazo.phonebridge'
 version = '0.1.0'
-android { namespace 'com.rakazo.phonebridge' }
+android { namespace 'com.rakazo.phonebridge.nativebridge' }
