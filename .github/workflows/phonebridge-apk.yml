@@ -11,8 +11,6 @@ jobs:
     timeout-minutes: 60
     env:
       CI: "1"
-      RAKAZO_PHONEBRIDGE_BUILD: "1"
-      EXPO_PUBLIC_API_URL: https://app.rakazo.com
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -38,8 +36,15 @@ jobs:
         run: pnpm --filter @rakazo/mobile test
       - name: Run PhoneBridge diagnostic regression tests
         run: pnpm exec vitest run apps/mobile/lib/devices/phonebridge-diagnostics.test.ts
-      - run: pnpm --filter @rakazo/mobile exec expo prebuild --platform android --no-install
+      - name: Generate PhoneBridge Android project
+        env:
+          RAKAZO_PHONEBRIDGE_BUILD: "1"
+          EXPO_PUBLIC_API_URL: https://app.rakazo.com
+        run: pnpm --filter @rakazo/mobile exec expo prebuild --platform android --no-install
       - name: Build installable test APK
+        env:
+          RAKAZO_PHONEBRIDGE_BUILD: "1"
+          EXPO_PUBLIC_API_URL: https://app.rakazo.com
         working-directory: apps/mobile/android
         run: ./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
       - name: Sign APK with dedicated private key
