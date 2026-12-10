@@ -29,3 +29,21 @@ export const PhoneBluetoothStatus = z.discriminatedUnion("status", [
 
 export type PhoneDiagnosticsData = z.infer<typeof PhoneDiagnostics>;
 export type PhoneBluetoothStatusData = z.infer<typeof PhoneBluetoothStatus>;
+
+/** Normalize local native responses before they are displayed or explicitly exported. */
+export const PhoneDiagnosticResult = z.discriminatedUnion("status", [
+  PhoneDiagnostics.extend({ status: z.literal("ok") }),
+  z.strictObject({ status: z.literal("unavailable") }),
+]);
+
+export type PhoneDiagnosticResultData = z.infer<typeof PhoneDiagnosticResult>;
+
+export function normalizePhoneDiagnostics(raw: unknown): PhoneDiagnosticResultData {
+  const parsed = PhoneDiagnostics.safeParse(raw);
+  return parsed.success ? { status: "ok", ...parsed.data } : { status: "unavailable" };
+}
+
+export function normalizePhoneBluetoothStatus(raw: unknown): PhoneBluetoothStatusData {
+  const parsed = PhoneBluetoothStatus.safeParse(raw);
+  return parsed.success ? parsed.data : { status: "unavailable" };
+}
