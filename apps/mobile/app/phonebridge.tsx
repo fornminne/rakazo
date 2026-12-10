@@ -56,6 +56,7 @@ export default function PhoneBridgeScreen() {
       }
       record("Diagnostic snapshot collected");
     } catch {
+      setSnapshot({ status: "unavailable" });
       setError("Diagnostics unavailable.");
       record("Diagnostic collection failed");
     }
@@ -78,6 +79,7 @@ export default function PhoneBridgeScreen() {
         }
         record("Bluetooth permission granted");
       } catch {
+        setBluetoothStatus({ status: "unavailable" });
         setError("Bluetooth permission request failed.");
         record("Permission request failed");
         return;
@@ -86,8 +88,12 @@ export default function PhoneBridgeScreen() {
     try {
       const result = normalizePhoneBluetoothStatus(await bridge.getBluetoothStatus());
       setBluetoothStatus(result);
+      if (result.status === "unavailable") {
+        setError("Bluetooth status unavailable or invalid.");
+      }
       record("Bluetooth status checked: " + result.status);
     } catch {
+      setBluetoothStatus({ status: "unavailable" });
       setError("Bluetooth status unavailable.");
       record("Bluetooth status read failed");
     }

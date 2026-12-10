@@ -38,6 +38,8 @@ const PhoneDiagnosticResult = z.discriminatedUnion("status", [
 export type PhoneDiagnosticResultData = z.infer<typeof PhoneDiagnosticResult>;
 
 export function normalizePhoneDiagnostics(raw: unknown): PhoneDiagnosticResultData {
+  const normalized = PhoneDiagnosticResult.safeParse(raw);
+  if (normalized.success) return normalized.data;
   const parsed = PhoneDiagnostics.safeParse(raw);
   return parsed.success ? { status: "ok", ...parsed.data } : { status: "unavailable" };
 }

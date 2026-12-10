@@ -55,6 +55,17 @@ describe("PhoneBridge result normalization", () => {
     expect(normalizePhoneDiagnostics(raw)).toEqual({ status: "ok", ...raw });
   });
 
+  it("preserves normalized results on repeated validation", () => {
+    const result = normalizePhoneDiagnostics(snapshot);
+    expect(normalizePhoneDiagnostics(result)).toEqual(result);
+    expect(normalizePhoneDiagnostics({ status: "unavailable" })).toEqual({
+      status: "unavailable",
+    });
+    expect(normalizePhoneDiagnostics({ ...result, serial: "unexpected" })).toEqual({
+      status: "unavailable",
+    });
+  });
+
   it("fails closed for unavailable or malformed diagnostic responses", () => {
     for (const raw of [
       null,
