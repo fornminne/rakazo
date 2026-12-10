@@ -152,7 +152,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     result = detachUpstreamExpoProject({
       ...result,
       name: "Rakazo PhoneBridge",
-      android: { ...result.android, package: "com.rakazo.phonebridge" },
+      version: "1.0.25-phonebridge.6",
+      android: {
+        ...result.android,
+        package: "com.rakazo.phonebridge",
+        versionCode: 10000 + Number(process.env.GITHUB_RUN_NUMBER ?? "0"),
+      },
       updates: { ...result.updates, enabled: false },
     });
   }
